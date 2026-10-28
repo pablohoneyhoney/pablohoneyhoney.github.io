@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VideoPress compare frame (v0)</title><style>* { margin: 0; padding: 0; box-sizing: border-box; }
+		html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+		#video { width: 100%; height: 100%; }
+		.err {
+			color: #ff8a8a; font: 12px/1.5 -apple-system, sans-serif; padding: 20px;
+		}</style></head><body><div id="video"></div><script>// A `local-<id>` GUID plays files from dist/media/. This player fetches
+		// metadata through superagent (XHR), not fetch, so the modern frame's
+		// fetch patch does not apply here. Rewriting the URL at open() is
+		// simpler and less brittle than faking an XHR response object.
+		( function redirectLocalVideoInfo() {
+			var open = XMLHttpRequest.prototype.open;
+			XMLHttpRequest.prototype.open = function ( method, url ) {
+				if ( 'string' === typeof url ) {
+					var m = url.match( /\/rest\/v1(?:\.1)?\/videos\/local-([^?&/]+)/ );
+					if ( m ) {
+						arguments[ 1 ] = '/media/videos/' + m[ 1 ] + '.json';
+					}
+				}
+				return open.apply( this, arguments );
+			};
+		} )();</script><script src="legacy/videopress-v0.js"></script><script>window.addEventListener( 'load', function () {
+			var parts = window.location.hash.slice( 1 ).split( '?' );
+			var guid = parts[ 0 ] || 'NGYE1Hqy';
+			var params = new URLSearchParams( parts[ 1 ] || '' );
+			var w = parseInt( params.get( 'w' ), 10 ) || 560;
+			var h = parseInt( params.get( 'h' ), 10 ) || 315;
+
+			if ( 'function' !== typeof window.videopress ) {
+				document.getElementById( 'video' ).innerHTML =
+					'<p class="err">Legacy bundle did not load. Expected ' +
+					'assets/legacy/videopress-v0.js.</p>';
+				return;
+			}
+
+			var vp = window.videopress( guid, document.getElementById( 'video' ), {
+				width: w,
+				height: h,
+				muted: true,
+				defaultLangCode: 'en',
+				autoPlay: false,
+				controls: true,
+			} );
+
+			window.vpLegacy = vp;
+		} );</script></body></html>

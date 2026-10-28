@@ -1,0 +1,268 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VideoPress compare frame</title><style>* { margin: 0; padding: 0; box-sizing: border-box; }
+		html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+		#video { width: 100%; height: 100%; }</style><link href="videopress.css" rel="stylesheet"></head><body><div id="video"></div><script>// A `local-<id>` GUID plays files from dist/media/ instead of a real
+		// VideoPress video. The player has no "play this URL" option; it
+		// resolves everything from the metadata endpoint; so the only honest
+		// seam is that one request. src/lib/player-api/wpcom/video-info.mjs
+		// uses window.fetch, so patching fetch here intercepts it without
+		// touching player source.
+		// Hyphen, not a colon: video.js injects a per-player stylesheet whose
+		// selector is built from the element id (`<id>-dimensions`), and a
+		// colon there makes the rule invalid CSS; it is dropped, and the
+		// player silently falls back to the 300x150 default video box.
+		var LOCAL_PREFIX = 'local-';
+
+		function isLocal( guid ) {
+			return 0 === guid.indexOf( LOCAL_PREFIX );
+		}
+
+		function installLocalApi( guid ) {
+			var id = guid.slice( LOCAL_PREFIX.length );
+			// scripts/local-media.mjs writes this already shaped like the real
+			// endpoint, so the pre-v1 frame can reuse the same file.
+			return fetch( '/media/videos/' + id + '.json' )
+				.then( function ( res ) {
+					if ( ! res.ok ) {
+						throw new Error(
+							'no /media/videos/' + id + '.json; run: node scripts/local-media.mjs'
+						);
+					}
+					return res.json();
+				} )
+				.then( function ( payload ) {
+					var nativeFetch = window.fetch.bind( window );
+					window.fetch = function ( input, init ) {
+						var url =
+							'string' === typeof input ? input : input && input.url;
+						// video-info.mjs concatenates the GUID raw, so match
+						// both forms rather than assuming it is encoded.
+						if (
+							url &&
+							url.indexOf( '/rest/v1.1/videos/' ) > -1 &&
+							( url.indexOf( guid ) > -1 ||
+								url.indexOf( encodeURIComponent( guid ) ) > -1 )
+						) {
+							return Promise.resolve(
+								new Response( JSON.stringify( payload ), {
+									status: 200,
+									headers: {
+										'content-type': 'application/json',
+									},
+								} )
+							);
+						}
+						return nativeFetch( input, init );
+					};
+				} );
+		}
+
+		function fail( message ) {
+			document.getElementById( 'video' ).innerHTML =
+				'<p style="color:#ff8a8a;font:13px sans-serif;padding:20px">' +
+				message +
+				'</p>';
+		}
+
+		window.addEventListener( 'load', function () {
+			var parts = window.location.hash.slice( 1 ).split( '?' );
+			var guid = parts[ 0 ] || 'NGYE1Hqy';
+			var params = new URLSearchParams( parts[ 1 ] || '' );
+			var chrome = params.get( 'chrome' );
+			var w = parseInt( params.get( 'w' ), 10 ) || 560;
+			var h = parseInt( params.get( 'h' ), 10 ) || 315;
+			var chapterCount = parseInt( params.get( 'chapters' ), 10 ) || 0;
+			var captionLook = params.get( 'captions' );
+			var captionLang = params.get( 'cc' );
+			var seekTo = parseFloat( params.get( 't' ) );
+			var autoplay = '1' === params.get( 'play' );
+
+			var ready = isLocal( guid )
+				? installLocalApi( guid )
+				: Promise.resolve();
+
+			ready.then( function () { mount(); } ).catch( function ( err ) {
+				fail( 'Local media: ' + err.message );
+			} );
+
+			function mount() {
+			var vp = window.videopress( guid, document.getElementById( 'video' ), {
+				width: w,
+				height: h,
+				muted: true,
+				autoPlay: false,
+				controls: true,
+				defaultLangCode: 'en',
+				useAverageColor: true,
+				chrome: [ 'v2', 'v3' ].includes( chrome ) ? chrome : undefined,
+			} );
+
+			// The host page reaches these directly; same origin, so no
+			// postMessage round-trip needed to drive both players in step.
+			window.playerApi = vp.api;
+			window.vpInstance = vp;
+
+			if ( chapterCount > 0 ) { injectChapters( chapterCount ); }
+			if ( captionLook || captionLang || seekTo > 0 || autoplay ) {
+				applyCaptionAids( captionLook, captionLang, seekTo, autoplay );
+			}
+			}
+		} );
+
+		// Caption aids for captions-compare.html. The look is pinned through
+		// the v2 settings bridge without saving, so the two panes never read
+		// each other's choice back out of the shared localStorage key:
+		// 'stock' is the video.js default (solid black box) plus the class
+		// that switches the v3 house sheet off; 'house' is the bridge default.
+		// The language and seek wait for the track and the duration the same
+		// way the chapters aid waits for the player.
+		function applyCaptionAids( look, lang, seconds, autoplay ) {
+			var tries = 0;
+			( function attempt() {
+				tries += 1;
+				var rootEl = document.querySelector( '.video-js' );
+				var player = rootEl && rootEl.player;
+				if ( ! player ) {
+					return tries < 40 ? setTimeout( attempt, 250 ) : undefined;
+				}
+
+				var tts = player.getChild( 'textTrackSettings' );
+				if ( look && tts && tts.setValues ) {
+					tts.setDefaults();
+					if ( 'stock' === look ) {
+						player.addClass( 'vp3-captions-stock' );
+						tts.setValues( { backgroundOpacity: '1' } );
+					}
+					tts.updateDisplay();
+				}
+
+				if ( autoplay ) {
+					player.ready( function () { player.play(); } );
+				}
+
+				if ( seconds > 0 ) {
+					var seek = function () {
+						if ( player.duration() > seconds ) {
+							player.currentTime( seconds );
+							return true;
+						}
+						return false;
+					};
+					if ( ! seek() ) {
+						player.one( 'loadedmetadata', seek );
+					}
+				}
+
+				if ( 'demo' === lang ) {
+					injectDemoCaptions( player );
+				} else if ( lang ) {
+					var trackTries = 0;
+					( function showTrack() {
+						trackTries += 1;
+						var tracks = player.textTracks();
+						for ( var i = 0; i < tracks.length; i++ ) {
+							if ( tracks[ i ].language === lang ) {
+								tracks[ i ].mode = 'showing';
+								return;
+							}
+						}
+						if ( trackTries < 40 ) { setTimeout( showTrack, 250 ); }
+					} )();
+				}
+			} )();
+		}
+
+		// A synthetic subtitles track: one cue every few seconds for the whole
+		// duration, cycling through lines of the lengths real talks produce
+		// (one short line, two full lines, a wrapped three-liner), so the
+		// caption look can be judged at any point in any video.
+		function injectDemoCaptions( player ) {
+			var lines = [
+				'Thanks everyone for being here.',
+				'Over the past year the community shipped\nthree major releases and hundreds of fixes.',
+				'[applause]',
+				'What I want to talk about today is\nwhere we go from here, and why it matters.',
+				'Captions should read like the rest of the player:\nquiet, legible, and out of the way\nuntil you need them.',
+				'— So how do we get there?\n— One release at a time.',
+			];
+			var tries = 0;
+			( function attempt() {
+				tries += 1;
+				var duration = player.duration();
+				if ( ! ( duration > 0 ) ) {
+					if ( tries < 40 ) { return setTimeout( attempt, 250 ); }
+					duration = 600;
+				}
+				var track = player.addRemoteTextTrack(
+					{ kind: 'subtitles', srclang: 'en', language: 'en', label: 'English (demo)' },
+					true
+				).track;
+				var Cue = window.VTTCue || window.TextTrackCue;
+				var step = 3.5;
+				for ( var t = 0, i = 0; t < duration; t += step, i++ ) {
+					track.addCue( new Cue( t, t + step - 0.3, lines[ i % lines.length ] ) );
+				}
+				// A remembered caption language can bring a real track up
+				// alongside; video.js's display pass dies on a showing track whose
+				// file never loaded (activeCues is null), which blanks the demo
+				// too, so keep the demo the only showing caption track.
+				var soloDemo = function () {
+					var list = player.textTracks();
+					for ( var i = 0; i < list.length; i++ ) {
+						var other = list[ i ];
+						if (
+							other !== track &&
+							( 'subtitles' === other.kind || 'captions' === other.kind ) &&
+							'disabled' !== other.mode
+						) {
+							other.mode = 'disabled';
+						}
+					}
+				};
+				track.mode = 'showing';
+				soloDemo();
+				player.textTracks().on( 'change', soloDemo );
+				player.textTracks().on( 'addtrack', soloDemo );
+			} )();
+		}
+
+		// Same approach as the ?chapters=N aid in index.html: poll for the real
+		// video.js player, then a duration, then inject a synthetic track.
+		// WebKit can wipe cues added while the player is still settling, so
+		// verify they stuck and retry on one shared budget.
+		function injectChapters( count ) {
+			var tries = 0;
+			( function attempt() {
+				tries += 1;
+				var rootEl = document.querySelector( '.video-js' );
+				var player = rootEl && rootEl.player;
+				if ( ! player ) {
+					return tries < 40 ? setTimeout( attempt, 250 ) : undefined;
+				}
+				var duration = player.duration();
+				if ( ! ( duration > 0 ) ) {
+					if ( tries < 40 ) { return setTimeout( attempt, 250 ); }
+					duration = 600;
+					player.duration( duration );
+				}
+				var track = player.addRemoteTextTrack(
+					{ kind: 'chapters', srclang: 'en', label: 'Chapters' },
+					true
+				).track;
+				var Cue = window.VTTCue || window.TextTrackCue;
+				for ( var i = 0; i < count; i++ ) {
+					track.addCue( new Cue(
+						( duration * i ) / count,
+						( duration * ( i + 1 ) ) / count,
+						'Chapter ' + ( i + 1 )
+					) );
+				}
+				track.mode = 'hidden';
+				setTimeout( function () {
+					if ( ! track.cues || track.cues.length < count ) {
+						player.removeRemoteTextTrack( track );
+						return tries < 40 ? setTimeout( attempt, 250 ) : undefined;
+					}
+					player.trigger( 'chapters-track-changed' );
+				}, 500 );
+			} )();
+		}</script><script defer="defer" src="videopress.js"></script></body></html>

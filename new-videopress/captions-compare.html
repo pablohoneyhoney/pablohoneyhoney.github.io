@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Captions, Compared</title><style>* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			min-height: 100vh;
+			background: #0e0e0e;
+			color: #e9e9e9;
+			font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+		}
+		header {
+			display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+			padding: 14px 22px;
+			background: #171717; border-bottom: 1px solid #2b2b2b;
+		}
+		header h1 { margin: 0 8px 0 0; font-size: 14px; font-weight: 600; }
+		input, button {
+			font: inherit;
+			background: #222; color: #e9e9e9;
+			border: 1px solid #3a3a3a; border-radius: 4px; padding: 5px 8px;
+		}
+		button { cursor: pointer; }
+		button:hover { background: #2f2f2f; }
+		label { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+		#guid { width: 110px; }
+		#t { width: 64px; }
+		#stage {
+			display: flex; flex-wrap: wrap; gap: 24px;
+			justify-content: center; align-items: flex-start;
+			padding: 24px 22px 60px;
+		}
+		.pane { display: flex; flex-direction: column; gap: 9px; }
+		.pane h2 {
+			margin: 0; font-size: 11px; font-weight: 500;
+			text-transform: uppercase; letter-spacing: .08em; color: #8c8c8c;
+		}
+		.pane iframe { display: block; border: 0; background: #000; }
+		.hint { color: #707070; font-size: 11px; line-height: 1.45; max-width: 60ch; }</style></head><body><header><h1>Captions, Compared</h1><label>GUID <input id="guid" value="NGYE1Hqy" spellcheck="false"></label> <label>Start at <input id="t" type="number" value="70" min="0" step="1">s</label> <label>Lang <input id="cc" value="demo" size="4" title="A track language, or demo for a synthetic track"></label> <button id="reload">Reload</button> <button id="play">Play both</button> <button id="pause">Pause both</button> <button id="fs">Size: 600</button></header><div id="stage"><div class="pane"><h2>Current (video.js default)</h2><iframe id="stock" title="Current captions"></iframe><p class="hint">5% of player height, generic sans-serif, white on solid black, no padding or rounding.</p></div><div class="pane"><h2>Proposed (v3 house)</h2><iframe id="house" title="Proposed captions"></iframe><p class="hint">The chrome's system stack at 400, 0.7× the base size, 65% black, a rounded box per line with even padding. The styling panel still works on top of it.</p></div></div><script>var sizes = [ 600, 480, 360 ];
+		var sizeIndex = 0;
+
+		function frameFor( id ) {
+			return document.getElementById( id );
+		}
+
+		function playerIn( frame ) {
+			var doc = frame.contentDocument;
+			var el = doc && doc.querySelector( '.video-js' );
+			return el && el.player;
+		}
+
+		function load() {
+			var guid = document.getElementById( 'guid' ).value.trim() || 'NGYE1Hqy';
+			var t = parseFloat( document.getElementById( 't' ).value ) || 0;
+			var cc = document.getElementById( 'cc' ).value.trim();
+			var w = sizes[ sizeIndex ];
+			var h = Math.round( ( w * 9 ) / 16 );
+
+			[ 'stock', 'house' ].forEach( function ( look ) {
+				var frame = frameFor( look );
+				frame.width = w;
+				frame.height = h;
+				frame.src =
+					'compare-frame.html#' + guid +
+					'?chrome=v3&w=' + w + '&h=' + h +
+					'&captions=' + look +
+					( cc ? '&cc=' + encodeURIComponent( cc ) : '' ) +
+					( t > 0 ? '&t=' + t : '' ) +
+					'&r=' + Date.now();
+			} );
+		}
+
+		function each( fn ) {
+			[ 'stock', 'house' ].forEach( function ( id ) {
+				var player = playerIn( frameFor( id ) );
+				if ( player ) { fn( player ); }
+			} );
+		}
+
+		document.getElementById( 'reload' ).addEventListener( 'click', load );
+		document.getElementById( 'play' ).addEventListener( 'click', function () {
+			each( function ( p ) { p.play(); } );
+		} );
+		document.getElementById( 'pause' ).addEventListener( 'click', function () {
+			each( function ( p ) { p.pause(); } );
+		} );
+		document.getElementById( 'fs' ).addEventListener( 'click', function () {
+			sizeIndex = ( sizeIndex + 1 ) % sizes.length;
+			this.textContent = 'Size: ' + sizes[ sizeIndex ];
+			load();
+		} );
+
+		load();</script></body></html>

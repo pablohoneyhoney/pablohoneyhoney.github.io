@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VideoPress compare frame (production build)</title><style>* { margin: 0; padding: 0; box-sizing: border-box; }
+		html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+		#video { width: 100%; height: 100%; }
+		.err {
+			color: #ff8a8a; font: 12px/1.5 -apple-system, sans-serif; padding: 20px;
+		}</style></head><body><div id="video"></div><script>( function () {
+			var params = new URLSearchParams( window.location.search );
+			var localId = params.get( 'local' );
+			var guid = ( window.location.pathname.match( /\/embed\/([a-zA-Z\d]+)/ ) || [] )[ 1 ];
+
+			// What the embed page declares; the bundle reads it at load.
+			window.globalVideoPressArgs = {
+				isPrivate: false,
+				translationData: null,
+				isRestrictedVideoSite: false,
+				isActiveVideoTrialSite: false,
+				defaultSkin: 'v2',
+			};
+
+			// Local media. The bundle mounts as soon as it runs, so the patch
+			// must already be in place and cannot wait on a fetch of its own.
+			// Redirecting the one metadata request to the local JSON needs no
+			// await: scripts/local-media.mjs writes that file already shaped
+			// like the endpoint's response.
+			if ( localId && guid ) {
+				var nativeFetch = window.fetch.bind( window );
+				window.fetch = function ( input, init ) {
+					var url = 'string' === typeof input ? input : input && input.url;
+					if ( url && url.indexOf( '/rest/v1.1/videos/' + guid ) > -1 ) {
+						return nativeFetch( '/media/videos/' + localId + '.json', init );
+					}
+					return nativeFetch( input, init );
+				};
+			}
+
+			// Production caches these for a year, keyed on the query string;
+			// a deploy changes only the `m=` stamp the embed page carries,
+			// which this page cannot read cross-origin. A daily stamp fetches
+			// whatever is live each day instead.
+			var base = 'https://video.wordpress.com/wp-content/plugins/video/assets/js/videojs/';
+			var stamp = new Date().toISOString().slice( 0, 10 ).replace( /-/g, '' );
+			var link = document.createElement( 'link' );
+			link.rel = 'stylesheet';
+			link.href = base + 'videopress.css?m=' + stamp;
+			document.head.appendChild( link );
+			var script = document.createElement( 'script' );
+			script.src = base + 'videopress-routes.min.js?m=' + stamp;
+			script.onerror = function () {
+				document.getElementById( 'video' ).innerHTML =
+					'<p class="err">Production bundle did not load from ' +
+					'video.wordpress.com; offline, or blocked by the network.</p>';
+			};
+			document.body.appendChild( script );
+		} )();</script><script>// compare.html drives the local panes through window.playerApi,
+		// same origin. The bundle keeps its API to itself, so answer the
+		// three calls the dashboard makes from the video.js player it hangs
+		// on the element.
+		function vjsPlayer() {
+			var el = document.querySelector( '.video-js' );
+			return el && el.player;
+		}
+		window.playerApi = {
+			controls: {
+				play: function () { var p = vjsPlayer(); if ( p ) { p.play(); } },
+				pause: function () { var p = vjsPlayer(); if ( p ) { p.pause(); } },
+				seek: function ( ms ) { var p = vjsPlayer(); if ( p ) { p.currentTime( ms / 1000 ); } },
+			},
+		};
+
+		window.addEventListener( 'load', function () {
+			var count = parseInt(
+				new URLSearchParams( window.location.search ).get( 'chapters' ), 10
+			) || 0;
+			if ( count > 0 ) { injectChapters( count ); }
+		} );
+
+		// Same approach as the ?chapters=N aid in index.html: poll for the real
+		// video.js player, then a duration, then inject a synthetic track.
+		// WebKit can wipe cues added while the player is still settling, so
+		// verify they stuck and retry on one shared budget.
+		function injectChapters( count ) {
+			var tries = 0;
+			( function attempt() {
+				tries += 1;
+				var rootEl = document.querySelector( '.video-js' );
+				var player = rootEl && rootEl.player;
+				if ( ! player ) {
+					return tries < 40 ? setTimeout( attempt, 250 ) : undefined;
+				}
+				var duration = player.duration();
+				if ( ! ( duration > 0 ) ) {
+					if ( tries < 40 ) { return setTimeout( attempt, 250 ); }
+					duration = 600;
+					player.duration( duration );
+				}
+				var track = player.addRemoteTextTrack(
+					{ kind: 'chapters', srclang: 'en', label: 'Chapters' },
+					true
+				).track;
+				var Cue = window.VTTCue || window.TextTrackCue;
+				for ( var i = 0; i < count; i++ ) {
+					track.addCue( new Cue(
+						( duration * i ) / count,
+						( duration * ( i + 1 ) ) / count,
+						'Chapter ' + ( i + 1 )
+					) );
+				}
+				track.mode = 'hidden';
+				setTimeout( function () {
+					if ( ! track.cues || track.cues.length < count ) {
+						player.removeRemoteTextTrack( track );
+						return tries < 40 ? setTimeout( attempt, 250 ) : undefined;
+					}
+					player.trigger( 'chapters-track-changed' );
+				}, 500 );
+			} )();
+		}</script></body></html>
