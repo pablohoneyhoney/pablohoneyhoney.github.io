@@ -248,8 +248,30 @@
 
 		/* ---------------- load ---------------- */
 
+		// A pane whose video fails once on Safari's native HLS marks the
+		// video (vp-force-mse-<guid> in localStorage) and reloads itself
+		// into MSE playback, which has no AirPlay. The mark belongs to the
+		// origin, which every pane here shares, so one failure in one pane
+		// takes the AirPlay button out of all of them, on later visits too
+		// (for a day; for good in bundles older than the expiry, which
+		// includes production's). Each load therefore starts clean. A pane
+		// that fails still recovers: its reload happens inside its own
+		// frame and keeps the mark it has just set.
+		function clearForceMseMarks() {
+			try {
+				Object.keys( localStorage ).forEach( function ( key ) {
+					if ( 0 === key.indexOf( 'vp-force-mse-' ) ) {
+						localStorage.removeItem( key );
+					}
+				} );
+			} catch ( e ) {
+				// Storage blocked: nothing to clear.
+			}
+		}
+
 		function load() {
 			var opts = readOptions();
+			clearForceMseMarks();
 			document.getElementById( 'stage' ).classList.toggle( 'stacked', opts.stacked );
 			Object.keys( opts.show ).forEach( function ( name ) {
 				document.getElementById( 'pane-' + name ).hidden = ! opts.show[ name ];
