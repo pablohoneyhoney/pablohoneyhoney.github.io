@@ -97,25 +97,28 @@
 		.info:hover + .note, .info:focus-visible + .note, .note:hover { opacity: 1; pointer-events: auto; }
 		.pane iframe { display: block; border: 0; background: #000; }
 		.host { background: #000; position: relative; }
-		.host .msg {
-			position: absolute; inset: 0; display: flex;
-			align-items: center; justify-content: center; text-align: center;
-			padding: 20px; color: #ff8a8a; font-size: 12px;
-		}
-		.hint { color: #707070; font-size: 11px; line-height: 1.45; max-width: 60ch; }
-		.hint a { color: #b4b4b4; }</style><link href="videopress.css" rel="stylesheet"></head><body><aside id="controls"><h1>VideoPress Players, Compared</h1><section><span class="label">Show</span><div class="checks"><label><input id="show-v0" type="checkbox" checked="checked"> v0</label> <label><input id="show-v1" type="checkbox" checked="checked"> v1</label> <label><input id="show-v2" type="checkbox" checked="checked"> v2</label> <label><input id="show-live" type="checkbox"> Live embed</label> <label><input id="show-v3" type="checkbox" checked="checked"> v3</label> <label><input id="show-yt" type="checkbox" checked="checked"> YouTube</label></div><label class="focus"><input id="focus-v3" type="checkbox"> Focus v3 at 1280</label></section><section><span class="label">VideoPress GUID</span> <input id="guid" value="NGYE1Hqy" spellcheck="false"><p class="hint"><code>local-</code> videos have no scrub thumbnails: the sprite sheets live on the server. Use a hosted GUID (for example <code>NGYE1Hqy</code>) to see the preview card.</p></section><section><span class="label">YouTube ID</span> <input id="ytid" value="FcTLMTyD2DU" spellcheck="false"></section><section><span class="label">Width</span> <select id="width"><option value="320">320</option><option value="400">400</option><option value="440">440</option><option value="560">560</option><option value="720" selected="selected">720</option><option value="960">960</option><option value="1280">1280</option></select> <label><input id="stacked" type="checkbox"> Stack</label></section><section><span class="label">State</span> <label><input id="pinbar" type="checkbox"> Pin bar</label><div class="row row--tight"><label><input id="chapters" type="checkbox"> Chapters</label> <input id="chapterCount" type="number" value="6" min="2" max="20"></div></section><section><span class="label">All players</span><div class="row"><button id="playAll">Play</button> <button id="pauseAll">Pause</button></div><div class="row row--tight"><input id="seekTo" type="number" value="30" min="0"> <button id="seekAll">Seek</button></div><button id="load">Reload</button></section><span id="status"></span></aside><div id="stage"><div class="pane" id="pane-v0"><h2>v0, pre-Video.js player <button class="info" type="button" aria-label="About this pane" aria-describedby="note-v0">i</button> <span class="note" role="tooltip" id="note-v0">Built from the <code>old-style-player</code> era (vd/vd-render), served from assets/legacy/. Its share and thumbnail assets come from videopress.com, so those stay blank on networks that block it.</span></h2><div class="host"><iframe id="frame-v0" title="VideoPress pre-v1 player"></iframe></div></div><div class="pane" id="pane-v1"><h2>v1, previous production chrome</h2><div class="host"><iframe id="frame-v1" title="VideoPress chrome v1"></iframe></div></div><div class="pane" id="pane-v2"><h2>v2, current production <button class="info" type="button" aria-label="About this pane" aria-describedby="note-v2">i</button> <span class="note" role="tooltip" id="note-v2">Production's own bundle, fetched from <code>video.wordpress.com</code> and mounted here, same origin, with the same options as the other local panes; so Pin bar, chapters and local media all work on it. Stamped daily: a new deploy shows up by the next day. Needs the network. The Live embed (off by default, under Show) is this same player as jetpack.com frames it from <code>video.wordpress.com/embed/</code>; turn it on to check the embed page itself.</span></h2><div class="host"><iframe id="frame-v2" title="VideoPress chrome v2, production bundle"></iframe></div></div><div class="pane" id="pane-live"><h2 id="live-title">Live, production embed <button class="info" type="button" aria-label="About this pane" aria-describedby="note-live">i</button> <span class="note" role="tooltip" id="note-live">The same production player as v2, framed from <code>video.wordpress.com/embed/</code> with the options jetpack.com/videopress passes (<code>cover=1</code>, <code>preloadContent=metadata</code>). That host is not the <code>videopress.com</code> that <code>/etc/hosts</code> may pin to a sandbox, so this is production either way. A <code>local-</code> GUID has nothing on the server, so the pane shows the jetpack.com showcase video instead. Play, Pause and Seek reach it through postMessage; Pin bar cannot, since the frame is cross-origin.</span></h2><div class="host" id="host-live"><iframe id="frame-live" title="VideoPress live embed"></iframe></div></div><div class="pane" id="pane-v3"><h2>VideoPress design v3</h2><div class="host"><iframe id="frame-v3" title="VideoPress design v3"></iframe></div></div><div class="pane" id="pane-yt"><h2>YouTube, embed player <button class="info" type="button" aria-label="About this pane" aria-describedby="note-yt">i</button> <span class="note" role="tooltip" id="note-yt">Embed chrome, not the watch page; YouTube sends X-Frame-Options: SAMEORIGIN, so the watch player cannot be framed. Pin bar is VideoPress-only; pause to reveal YouTube's controls.</span></h2><div class="host" id="host-yt"><div id="yt-target"></div></div><span class="hint"><a id="yt-watch" href="#" target="_blank" rel="noopener">Open watch page ↗</a></span></div></div><script>// Three local players, the live embed and YouTube, one box. The VideoPress panes are iframes because
-		// src/index.js keys the <video> element id off the GUID and reuses any
-		// existing match; two same-GUID players in one document collide, and
-		// registerChromeV1/V2 would also race on the shared video.js registry.
-		// YouTube is cross-origin by nature and drives through its IFrame API.
-		var FRAMES = { v1: 'frame-v1', v2: 'frame-v2', v3: 'frame-v3' };
+		.hint { color: #707070; font-size: 11px; line-height: 1.45; max-width: 60ch; }</style><link href="videopress.css" rel="stylesheet"></head><body><aside id="controls"><h1>VideoPress Players, Compared</h1><section><span class="label">Show</span><div class="checks"><label><input id="show-v0" type="checkbox" checked="checked"> V0</label> <label><input id="show-v1" type="checkbox" checked="checked"> V1</label> <label><input id="show-v2" type="checkbox" checked="checked"> V2</label> <label><input id="show-v3" type="checkbox" checked="checked"> V3</label> <label><input id="show-live" type="checkbox"> Live embed</label> <label><input id="show-v4" type="checkbox" checked="checked"> V4</label></div><label class="focus"><input id="focus-v4" type="checkbox"> Focus V4 at 1280</label></section><section><span class="label">VideoPress GUID</span> <input id="guid" value="NGYE1Hqy" spellcheck="false"><p class="hint"><code>local-</code> videos have no scrub thumbnails: the sprite sheets live on the server. Use a hosted GUID (for example <code>NGYE1Hqy</code>) to see the preview card.</p></section><section><span class="label">Width</span> <select id="width"><option value="320">320</option><option value="400">400</option><option value="440">440</option><option value="560">560</option><option value="720" selected="selected">720</option><option value="960">960</option><option value="1280">1280</option></select> <label><input id="stacked" type="checkbox"> Stack</label></section><section><span class="label">State</span> <label><input id="pinbar" type="checkbox"> Pin bar</label><div class="row row--tight"><label><input id="chapters" type="checkbox"> Chapters</label> <input id="chapterCount" type="number" value="6" min="2" max="20"></div></section><section><span class="label">All players</span><div class="row"><button id="playAll">Play</button> <button id="pauseAll">Pause</button></div><div class="row row--tight"><input id="seekTo" type="number" value="30" min="0"> <button id="seekAll">Seek</button></div><button id="load">Reload</button></section><span id="status"></span></aside><div id="stage"><div class="pane" id="pane-v0"><h2>V0, pre-Video.js player <button class="info" type="button" aria-label="About this pane" aria-describedby="note-v0">i</button> <span class="note" role="tooltip" id="note-v0">Built from the <code>old-style-player</code> era (vd/vd-render), served from assets/legacy/. Its share and thumbnail assets come from videopress.com, so those stay blank on networks that block it.</span></h2><div class="host"><iframe id="frame-v0" title="VideoPress V0, pre-Video.js player"></iframe></div></div><div class="pane" id="pane-v1"><h2>V1, earlier production</h2><div class="host"><iframe id="frame-v1" title="VideoPress V1, earlier production chrome"></iframe></div></div><div class="pane" id="pane-v2"><h2>V2, previous production <button class="info" type="button" aria-label="About this pane" aria-describedby="note-v2">i</button> <span class="note" role="tooltip" id="note-v2">The player as production ran it before the latest release. Production serves only its current bundle, so this pane builds the v2 chrome from this checkout (<code>chrome=v2</code>). It trails that deploy in small ways: no play/pause feedback disc, and the fullscreen icon is an earlier drawing.</span></h2><div class="host"><iframe id="frame-v2" title="VideoPress V2, previous production chrome"></iframe></div></div><div class="pane" id="pane-v3"><h2>V3, current production <button class="info" type="button" aria-label="About this pane" aria-describedby="note-v3">i</button> <span class="note" role="tooltip" id="note-v3">What is live. Production's own bundle, fetched from <code>video.wordpress.com</code> and mounted here, same origin, with the same options as the other local panes; so Pin bar, chapters and local media all work on it. Stamped daily: a new deploy shows up by the next day. Needs the network. The Live embed (off by default, under Show) is this same player as jetpack.com frames it from <code>video.wordpress.com/embed/</code>; turn it on to check the embed page itself.</span></h2><div class="host"><iframe id="frame-v3" title="VideoPress V3, production bundle"></iframe></div></div><div class="pane" id="pane-live"><h2><span id="live-title">Live, production embed</span> <button class="info" type="button" aria-label="About this pane" aria-describedby="note-live">i</button> <span class="note" role="tooltip" id="note-live">The same production player as V3, framed from <code>video.wordpress.com/embed/</code> with the options jetpack.com/videopress passes (<code>cover=1</code>, <code>preloadContent=metadata</code>). That host is not the <code>videopress.com</code> that <code>/etc/hosts</code> may pin to a sandbox, so this is production either way. A <code>local-</code> GUID has nothing on the server, so the pane shows the jetpack.com showcase video instead. Play, Pause and Seek reach it through postMessage; Pin bar cannot, since the frame is cross-origin.</span></h2><div class="host" id="host-live"><iframe id="frame-live" title="VideoPress live embed"></iframe></div></div><div class="pane" id="pane-v4"><h2>V4, continuous iterations <button class="info" type="button" aria-label="About this pane" aria-describedby="note-v4">i</button> <span class="note" role="tooltip" id="note-v4">The work in progress past what production has shipped: this checkout's build of VideoPress design v3 (<code>chrome=v3</code> in code, <code>src/design-v3</code>). It changes with every merge.</span></h2><div class="host"><iframe id="frame-v4" title="VideoPress V4, design iterations"></iframe></div></div></div><script>// Five players and the live embed, one box. The VideoPress panes are
+		// iframes because src/index.js keys the <video> element id off the
+		// GUID and reuses any existing match; two same-GUID players in one
+		// document collide, and registerChromeV1/V2 would also race on the
+		// shared video.js registry.
+		//
+		// The same-origin panes this page drives, by the name each carries
+		// here. The names count releases, not chrome options: V1, V2 and V4
+		// are this checkout's build under the `chrome` option given, and the
+		// design track that the code calls v3 is V4, since production has
+		// shipped past V2. V3 is production's own bundle, which takes its
+		// options from the /embed/ URL instead (see prodFrameSrc).
+		var PANES = {
+			v1: { frame: 'frame-v1', chrome: 'v1' },
+			v2: { frame: 'frame-v2', chrome: 'v2' },
+			v3: { frame: 'frame-v3', production: true },
+			v4: { frame: 'frame-v4', chrome: 'v3' },
+		};
 		var statusEl = document.getElementById( 'status' );
-		var ytPlayer = null;
-		var ytApiReady = false;
-		var ytPending = null;   // config captured while the API was still loading
 
 		// Errors only; a running readout of what just loaded is noise next to
-		// three players already showing it.
+		// the players already showing it.
 		function setStatus( text ) {
 			statusEl.textContent = text || '';
 		}
@@ -123,7 +126,6 @@
 		function readOptions() {
 			return {
 				guid: document.getElementById( 'guid' ).value.trim() || 'NGYE1Hqy',
-				ytid: document.getElementById( 'ytid' ).value.trim(),
 				width: parseInt( document.getElementById( 'width' ).value, 10 ),
 				stacked: document.getElementById( 'stacked' ).checked,
 				chapters: document.getElementById( 'chapters' ).checked,
@@ -131,72 +133,12 @@
 				show: {
 					v0: document.getElementById( 'show-v0' ).checked,
 					v1: document.getElementById( 'show-v1' ).checked,
-					live: document.getElementById( 'show-live' ).checked,
 					v2: document.getElementById( 'show-v2' ).checked,
 					v3: document.getElementById( 'show-v3' ).checked,
-					yt: document.getElementById( 'show-yt' ).checked,
+					live: document.getElementById( 'show-live' ).checked,
+					v4: document.getElementById( 'show-v4' ).checked,
 				},
 			};
-		}
-
-		/* ---------------- YouTube ---------------- */
-
-		( function loadYouTubeApi() {
-			var s = document.createElement( 'script' );
-			s.src = 'https://www.youtube.com/iframe_api';
-			s.onerror = function () {
-				showYtMessage( 'YouTube IFrame API failed to load; offline, or blocked by the network.' );
-			};
-			document.head.appendChild( s );
-		} )();
-
-		// Fixed global hook the IFrame API calls when it finishes loading.
-		window.onYouTubeIframeAPIReady = function () {
-			ytApiReady = true;
-			if ( ytPending ) {
-				var cfg = ytPending;
-				ytPending = null;
-				mountYouTube( cfg );
-			}
-		};
-
-		function showYtMessage( text ) {
-			document.getElementById( 'host-yt' ).innerHTML =
-				'<div class="msg">' + text + '</div>';
-		}
-
-		function mountYouTube( cfg ) {
-			if ( ! ytApiReady ) {
-				ytPending = cfg;   // the API hook replays the latest request
-				return;
-			}
-			if ( ! cfg.ytid ) {
-				showYtMessage( 'No YouTube ID set.' );
-				return;
-			}
-			if ( ytPlayer && ytPlayer.destroy ) {
-				try { ytPlayer.destroy(); } catch ( e ) {}
-				ytPlayer = null;
-			}
-			// YT.Player replaces its target element, so hand it a fresh one.
-			document.getElementById( 'host-yt' ).innerHTML = '<div id="yt-target"></div>';
-			ytPlayer = new YT.Player( 'yt-target', {
-				width: cfg.width,
-				height: cfg.height,
-				videoId: cfg.ytid,
-				playerVars: {
-					// Deliberately not stripping YouTube's chrome; its
-					// defaults are the thing being used as the reference.
-					origin: window.location.origin,
-					playsinline: 1,
-				},
-				events: {
-					onReady: function ( e ) { e.target.mute(); },
-					onError: function () {
-						showYtMessage( 'YouTube could not play this ID (embedding may be disabled).' );
-					},
-				},
-			} );
 		}
 
 		/* ---------------- live ---------------- */
@@ -204,7 +146,8 @@
 		// jetpack.com/videopress embeds from video.wordpress.com, not from
 		// videopress.com, and only the latter is what /etc/hosts may pin to a
 		// sandbox; so the pane shows production even with the pin in place.
-		// The embed page declares defaultSkin "v2": chrome v2 is production.
+		// The embed page still declares defaultSkin "v2": the skin kept its
+		// name through the release this page counts as V3.
 		var LIVE_ORIGIN = 'https://video.wordpress.com';
 		// The showcase video on jetpack.com/videopress ("Red Line"). A local-
 		// GUID has nothing on the server, so the pane shows this instead.
@@ -241,14 +184,15 @@
 			frame.contentWindow.postMessage( msg, LIVE_ORIGIN );
 		}
 
-		/* ---------------- v2: the production bundle ---------------- */
+		/* ---------------- V3: the production bundle ---------------- */
 
-		// v2 is production's own bundle, served same-origin at /embed/<guid>
+		// V3 is production's own bundle, served same-origin at /embed/<guid>
 		// so its routes code mounts the player the way videopress.com does
 		// (compare-frame-prod.html). A local- GUID travels as an alphanumeric
 		// alias, the only shape that parser accepts, with the real id in the
 		// query for the metadata redirect. Options use the embed page's own
-		// vocabulary; they match what compare-frame.html passes.
+		// vocabulary, where the skin is still `chrome=v2`; they match what
+		// compare-frame.html passes.
 		function prodFrameSrc( opts ) {
 			var local = 0 === opts.guid.indexOf( 'local-' ) ? opts.guid.slice( 6 ) : '';
 			var guid = local ? 'local' + local.replace( /[^a-zA-Z\d]/g, '' ) : opts.guid;
@@ -307,12 +251,9 @@
 		function load() {
 			var opts = readOptions();
 			document.getElementById( 'stage' ).classList.toggle( 'stacked', opts.stacked );
-			document.getElementById( 'pane-v0' ).hidden = ! opts.show.v0;
-			document.getElementById( 'pane-v1' ).hidden = ! opts.show.v1;
-			document.getElementById( 'pane-live' ).hidden = ! opts.show.live;
-			document.getElementById( 'pane-v2' ).hidden = ! opts.show.v2;
-			document.getElementById( 'pane-v3' ).hidden = ! opts.show.v3;
-			document.getElementById( 'pane-yt' ).hidden = ! opts.show.yt;
+			Object.keys( opts.show ).forEach( function ( name ) {
+				document.getElementById( 'pane-' + name ).hidden = ! opts.show[ name ];
+			} );
 			setStatus( '' );
 
 			// One metadata lookup sizes every pane identically, so no player
@@ -331,15 +272,16 @@
 						frame.style.height = h + 'px';
 					}
 
-					Object.keys( FRAMES ).forEach( function ( chrome ) {
-						if ( ! opts.show[ chrome ] ) { return; }
-						var frame = document.getElementById( FRAMES[ chrome ] );
+					Object.keys( PANES ).forEach( function ( name ) {
+						if ( ! opts.show[ name ] ) { return; }
+						var pane = PANES[ name ];
+						var frame = document.getElementById( pane.frame );
 						sizeFrame( frame );
 						// Cache-bust so reloading the same config remounts.
-						frame.src = 'v2' === chrome
+						frame.src = pane.production
 							? prodFrameSrc( opts )
 							: 'compare-frame.html?r=' + Date.now() + '#' +
-								opts.guid + '?chrome=' + chrome +
+								opts.guid + '?chrome=' + pane.chrome +
 								'&w=' + w + '&h=' + h +
 								'&chapters=' + ( opts.chapters ? opts.chapterCount : 0 );
 					} );
@@ -358,13 +300,6 @@
 					if ( opts.show.live ) {
 						mountLive( { guid: opts.guid, sizeFrame: sizeFrame } );
 					}
-
-					if ( opts.show.yt ) {
-						mountYouTube( { ytid: opts.ytid, width: w, height: h } );
-						document.getElementById( 'yt-watch' ).href =
-							'https://www.youtube.com/watch?v=' +
-							encodeURIComponent( opts.ytid );
-					}
 				} )
 				.catch( function ( err ) {
 					setStatus( err.message );
@@ -374,27 +309,27 @@
 		/* ---------------- drive them together ---------------- */
 
 		function eachFrameDoc( fn ) {
-			Object.keys( FRAMES ).forEach( function ( chrome ) {
-				var frame = document.getElementById( FRAMES[ chrome ] );
+			Object.keys( PANES ).forEach( function ( name ) {
+				var frame = document.getElementById( PANES[ name ].frame );
 				try {
-					if ( frame.contentDocument ) { fn( frame.contentDocument, chrome ); }
+					if ( frame.contentDocument ) { fn( frame.contentDocument, name ); }
 				} catch ( e ) {}
 			} );
 		}
 
 		function eachApi( fn ) {
-			Object.keys( FRAMES ).forEach( function ( chrome ) {
-				var frame = document.getElementById( FRAMES[ chrome ] );
+			Object.keys( PANES ).forEach( function ( name ) {
+				var frame = document.getElementById( PANES[ name ].frame );
 				try {
 					var api = frame.contentWindow && frame.contentWindow.playerApi;
-					if ( api ) { fn( api, chrome ); }
+					if ( api ) { fn( api, name ); }
 				} catch ( e ) {}
 			} );
 		}
 		window.eachApi = eachApi;
 
 		// Re-queried each tick so pinning survives remounts and state changes.
-		// Cross-origin by definition, YouTube's chrome can't be pinned this way.
+		// The Live embed is cross-origin, so its bar cannot be pinned this way.
 		setInterval( function () {
 			if ( ! document.getElementById( 'pinbar' ).checked ) { return; }
 			eachFrameDoc( function ( doc ) {
@@ -408,30 +343,27 @@
 		function playAll() {
 			eachApi( function ( api ) { api.controls.play(); } );
 			postLive( { event: 'videopress_action_play' } );
-			if ( ytPlayer && ytPlayer.playVideo ) { ytPlayer.playVideo(); }
 		}
 		function pauseAll() {
 			eachApi( function ( api ) { api.controls.pause(); } );
 			postLive( { event: 'videopress_action_pause' } );
-			if ( ytPlayer && ytPlayer.pauseVideo ) { ytPlayer.pauseVideo(); }
 		}
 		function seekAll() {
 			var t = parseFloat( document.getElementById( 'seekTo' ).value ) || 0;
 			// The public API seeks in milliseconds, and has no setCurrentTime.
 			eachApi( function ( api ) { api.controls.seek( t * 1000 ); } );
 			postLive( { event: 'videopress_action_set_currenttime', currentTime: t } );
-			if ( ytPlayer && ytPlayer.seekTo ) { ytPlayer.seekTo( t, true ); }
 		}
 
 		// Focus mode: one player, big, nothing to compare against. Parks the
 		// current selection so leaving the mode puts it back rather than
 		// making you rebuild it.
 		var focusRestore = null;
-		var FOCUS_OTHERS = [ 'show-v0', 'show-v1', 'show-live', 'show-v2', 'show-yt' ];
-		var FOCUS_ALL = FOCUS_OTHERS.concat( [ 'show-v3' ] );
+		var FOCUS_OTHERS = [ 'show-v0', 'show-v1', 'show-v2', 'show-v3', 'show-live' ];
+		var FOCUS_ALL = FOCUS_OTHERS.concat( [ 'show-v4' ] );
 
 		function applyFocus() {
-			var on = document.getElementById( 'focus-v3' ).checked;
+			var on = document.getElementById( 'focus-v4' ).checked;
 			var widthEl = document.getElementById( 'width' );
 
 			if ( on ) {
@@ -447,9 +379,9 @@
 					el.checked = false;
 					el.disabled = true;
 				} );
-				var v3 = document.getElementById( 'show-v3' );
-				v3.checked = true;
-				v3.disabled = true;
+				var v4 = document.getElementById( 'show-v4' );
+				v4.checked = true;
+				v4.disabled = true;
 				widthEl.value = '1280';
 				widthEl.disabled = true;
 			} else {
@@ -469,19 +401,17 @@
 			load();
 		}
 
-		document.getElementById( 'focus-v3' ).addEventListener( 'change', applyFocus );
+		document.getElementById( 'focus-v4' ).addEventListener( 'change', applyFocus );
 		document.getElementById( 'load' ).addEventListener( 'click', load );
 		document.getElementById( 'playAll' ).addEventListener( 'click', playAll );
 		document.getElementById( 'pauseAll' ).addEventListener( 'click', pauseAll );
 		document.getElementById( 'seekAll' ).addEventListener( 'click', seekAll );
-		[ 'guid', 'ytid' ].forEach( function ( id ) {
-			document.getElementById( id ).addEventListener( 'keydown', function ( e ) {
-				if ( 'Enter' === e.key ) { load(); }
-			} );
+		document.getElementById( 'guid' ).addEventListener( 'keydown', function ( e ) {
+			if ( 'Enter' === e.key ) { load(); }
 		} );
 		[ 'width', 'stacked', 'chapters', 'chapterCount',
-		  'show-v0', 'show-v1', 'show-live', 'show-v2', 'show-v3',
-		  'show-yt' ].forEach( function ( id ) {
+		  'show-v0', 'show-v1', 'show-v2', 'show-v3', 'show-live',
+		  'show-v4' ].forEach( function ( id ) {
 			document.getElementById( id ).addEventListener( 'change', load );
 		} );
 
